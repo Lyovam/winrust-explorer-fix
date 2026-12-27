@@ -149,7 +149,8 @@ static class Program
         catch { }
     }
 
-    static void Watch()
+    // always = true: started at sign-in (Run key), never exits on its own.
+    static void Watch(bool always)
     {
         bool created;
         using (Mutex m = new Mutex(true, "Local\\FileExplorerFixWatch", out created))
@@ -169,7 +170,7 @@ static class Program
                 }
                 List<IntPtr> wins = ExplorerWindows();
                 if (wins.Count > 0) lastSeen = DateTime.UtcNow;
-                else if ((DateTime.UtcNow - lastSeen).TotalSeconds > 45) return;
+                else if (!always && (DateTime.UtcNow - lastSeen).TotalSeconds > 45) return;
                 foreach (IntPtr h in wins)
                 {
                     if (IsBrokenStrip(h)) MaximizeAndFocus(h);
@@ -183,7 +184,7 @@ static class Program
     {
         if (args.Length > 0 && args[0] == "--watch")
         {
-            Watch();
+            Watch(Array.IndexOf(args, "--always") >= 0);
             return;
         }
 

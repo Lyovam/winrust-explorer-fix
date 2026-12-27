@@ -10,6 +10,7 @@ $dst   = Join-Path $dir 'FileExplorerFix.exe'
 $tb    = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
 $bak   = Join-Path $env:APPDATA 'topbar-taskband\backup'
 $order = Join-Path $env:APPDATA 'topbar-pin-order.txt'
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $wsh   = New-Object -ComObject WScript.Shell
 
 function Restart-Topbar {
@@ -48,6 +49,7 @@ function Find-Pins {
 
 if ($Uninstall) {
     Get-Process FileExplorerFix -ErrorAction SilentlyContinue | Stop-Process -Force
+    Remove-ItemProperty -Path $runKey -Name 'FileExplorerFix' -ErrorAction SilentlyContinue
     foreach ($dirPath in @($tb, $bak)) {
         if (-not (Test-Path $dirPath)) { continue }
         foreach ($orig in Get-ChildItem -Path $dirPath -Filter *.orig -ErrorAction SilentlyContinue) {
@@ -111,6 +113,9 @@ foreach ($pin in $pins) {
 }
 
 Restart-Topbar
+# run the watchdog at sign-in and start it right now
+Set-ItemProperty -Path $runKey -Name 'FileExplorerFix' -Value ('"' + $dst + '" --watch --always')
+Start-Process -FilePath $dst -ArgumentList '--watch', '--always' -WindowStyle Hidden
 Write-Host "Installed: $dst"
 Write-Host 'Now the File Explorer pin on the WinRust bar opens Explorer maximized.'
 Write-Host 'If the bar was not running, start it from the WinRust installer or sign out and back in.'
